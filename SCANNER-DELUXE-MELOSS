@@ -1,0 +1,93 @@
+pkg install android-tools -y && adb kill-server && rm -rf MeloSS.sh && cat << 'EOF' > MeloSS.sh
+#!/data/data/com.termux/files/usr/bin/bash
+
+# Cores e Estética
+V='\033[1;31m'; G='\033[1;32m'; C='\033[1;36m'; Y='\033[1;33m'; F='\033[0m'; B='\033[1m'
+
+definir_jogo() {
+    echo -e "\n${C}[#] Selecione o Jogo: [1] Normal | [2] MAX${F}"
+    read -p " Opção: " esc
+    [ "$esc" == "2" ] && PKG="com.dts.freefiremax" || PKG="com.dts.freefireth"
+    DIR="/sdcard/Android/data/$PKG/files"
+}
+
+conclusao() {
+    status=$1; motivo=$2; explicacao=$3
+    echo -e "\n${Y}--------------------------------------------------"
+    echo -e "${C}[#] CONCLUSÃO DA ANÁLISE:${F}"
+    if [ "$status" == "wo" ]; then
+        echo -e "${V}${B}>>> VEREDITO: APLIQUE O WO!${F}"
+        echo -e "${V}>>> MOTIVO: $motivo${F}"
+        echo -e "${Y}>>> PROVA TÉCNICA: ${F}$explicacao"
+    else
+        echo -e "${G}${B}>>> VEREDITO: LIMPO (Nenhum rastro encontrado)${F}"
+    fi
+    echo -e "--------------------------------------------------"
+    echo -e "${C}          MeloSS v4.0 - Hunter Deluxe${F}"
+}
+
+while true; do
+    clear
+    echo -e "${V}  __  __ ______ _      ____   _____ _____ \n |  \/  |  ____| |    / __ \ / ____/ ____|\n | \  / | |__  | |   | |  | | (___| (___  \n | |\/| |  __| | |   | |  | |\___ \___ \ \n | |  | | |____| |___| |__| |____) |___) |\n |_|  |_|______|______\____/|_____/_____/ ${F}"
+    echo -e "${C}       { v4.0 | Auto-Connect Localhost | Melo SS }${F}"
+    echo "--------------------------------------------------"
+    echo -e "${G} [0] Conectar ADB (SEM IP)${F} | ${Y}[1] REPLAY FORENSIC${F} | ${Y}[2] Hacks/SO${F}"
+    echo -e "${V} [3] Universal${F}            | ${C}[4] Symlinks${F}       | ${V} [5] Kernel/Root${F}"
+    echo -e "${V} [6] Logs/Clipboard${F}      | ${C}[7] Deep Forensic${F}   | ${G}[8] WALL/HOLO/ESP${F}"
+    echo -e "${V} [S] Sair do Script${F}"
+    echo "--------------------------------------------------"
+    read -p " [#] Escolha: " opc
+
+    case $opc in
+        0) 
+            echo -e "${C}[+] Iniciando Pareamento Local (127.0.0.1)...${F}"
+            read -p " [#] Porta do Pareamento: " porta_p
+            read -p " [#] Código de Pareamento: " code
+            adb pair localhost:$porta_p $code
+            echo -e "${C}[+] Conectando...${F}"
+            read -p " [#] Porta de Conexão: " porta_c
+            adb connect localhost:$porta_c
+            echo -e "${G}[!] Status da Conexão:${F}"
+            adb devices; read -p "Pressione Enter..." ;;
+        
+        1) definir_jogo; echo -e "${C}[+] Analisando Replays e Sistema (Anti-Bypass)...${F}"
+           adb shell "echo 'melo_test' > /data/local/tmp/.melo"
+           TS_SISTEMA=$(adb shell "stat -c %Y /data/local/tmp/.melo")
+           TS_AGORA=$(date +%s)
+           DIF=$((TS_AGORA - TS_SISTEMA))
+           if [ ${DIF#-} -gt 120 ]; then
+               conclusao "wo" "Bypass de Sistema" "O comando 'stat' está mentindo datas (Bypass de Replay)."
+           else
+               R_FILES=$(adb shell "ls $DIR/ImageCache/Replays/*.bin 2>/dev/null")
+               [ -z "$R_FILES" ] && conclusao "wo" "Replays Ausentes" "O jogador limpou os replays." || conclusao "limpo"
+           fi; read -p ".." ;;
+
+        2) definir_jogo; H=$(adb shell "find $DIR -name '*.lua' -o -name '*.so' 2>/dev/null | grep -iE 'hologram|wallhack|bypass|chams|xit|mod'"); [ ! -z "$H" ] && conclusao "wo" "Scripts Internos" "Arquivos injetados detectados." || conclusao "limpo"; read -p ".." ;;
+        
+        3) RASTROS=$(adb shell "find /sdcard/ 2>/dev/null | grep -iE 'ffh4x|holograma|bypass|xit|cheat|regedit|modmenu' | grep -ivE 'WhatsApp|Telegram|Android/media|Shopee'"); [ ! -z "$RASTROS" ] && conclusao "wo" "Rastro de Cheat" "$RASTROS" || conclusao "limpo"; read -p ".." ;;
+        
+        4) definir_jogo; LINKS=$(adb shell "find $DIR -type l 2>/dev/null"); [ ! -z "$LINKS" ] && conclusao "wo" "Symlink Detectado" "Atalhos ocultos detectados." || conclusao "limpo"; read -p ".." ;;
+        
+        5) K=$(adb shell "ls /system/bin/su /system/xbin/su /data/adb/magisk /data/adb/ksu 2>/dev/null"); [ ! -z "$K" ] && conclusao "wo" "Root Detectado" "Dispositivo com Superusuário." || conclusao "limpo"; read -p ".." ;;
+        
+        6) echo -e "${C}[+] Analisando Área de Transferência (Clipboard)...${F}"
+           CLIP=$(adb shell "logcat -d | grep -iE 'hcallSetClipboardTextRpc|SetClipboardText' | tail -n 8")
+           if [ ! -z "$CLIP" ] && echo "$CLIP" | grep -qiE "key|license|login|user|auth"; then 
+               conclusao "wo" "Rastro de Key" "Login ou Key de cheat detectada no copiar/colar.";
+           else conclusao "limpo"; fi; read -p ".." ;;
+
+        7) echo -e "${C}[+] Deep Forensic: Processos Suspeitos...${F}"
+           BIN=$(adb shell "ls /data/local/tmp/ 2>/dev/null | grep -iE 'inject|cheat|frida|gdb'")
+           [ ! -z "$BIN" ] && conclusao "wo" "Injeção Ativa" "Ferramentas de injeção detectadas em /tmp/." || conclusao "limpo"; read -p ".." ;;
+
+        8) definir_jogo; echo -e "${C}[+] Verificando Camadas de Vídeo (Holograma/ESP)...${F}"
+           RENDER=$(adb shell "dumpsys SurfaceFlinger --list | grep -iE 'cheat|hack|menu|h4x|xit'")
+           if [ ! -z "$RENDER" ]; then 
+               conclusao "wo" "Holograma Ativo" "Layer de renderização externa detectada na GPU."; 
+           else conclusao "limpo"; fi; read -p ".." ;;
+
+        s|S) exit ;;
+    esac
+done
+EOF
+chmod +x MeloSS.sh; ./MeloSS.sh
